@@ -41,7 +41,7 @@ const CLUBS=['North City','Harbor Athletic','Metro 04','Alpine FC','Riverside To
 function persist(){localStorage.setItem('gpt27-settings',JSON.stringify(settings));localStorage.setItem('gpt27-save',JSON.stringify(save))}function toast(t){let x=document.createElement('div');x.className='toast';x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),2500)}function back(){sub.classList.add('hidden');home.classList.remove('hidden')}
 const WORLD=window.GPT_WORLD;function compId(c){return c.country+'::'+c.name}function compsFor(country){return WORLD.competitions.filter(c=>c.country===country)}function findComp(id){return WORLD.competitions.find(c=>compId(c)===id)||WORLD.competitions[0]}
 function initMatchChoices(){let countries=[...new Set(WORLD.competitions.map(c=>c.country))],country=$('#matchCountry'),league=$('#matchLeague'),home=$('#teamHome'),away=$('#teamAway');country.innerHTML=countries.map(n=>`<option>${n}</option>`).join('');country.value=countries.includes(settings.country)?settings.country:'Deutschland';function refreshLeagues(){let list=compsFor(country.value);league.innerHTML=list.map(c=>`<option value="${compId(c)}">${c.name}</option>`).join('');league.value=list.some(c=>compId(c)===settings.competition)?settings.competition:compId(list[0]);refreshTeams()}function refreshTeams(){let c=findComp(league.value),oldA=away.value;home.innerHTML=clubsForComp(c).map(t=>`<option value="${t.id}">${t.name}</option>`).join('');home.value=clubsForComp(c).some(t=>t.id===settings.homeClub)?settings.homeClub:clubsForComp(c)[0].id;let list=clubsForComp(c).filter(t=>t.id!==home.value);away.innerHTML=list.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');away.value=list.some(t=>t.id===settings.awayClub)?settings.awayClub:(list[0]?.id||'');settings.country=country.value;settings.competition=league.value;settings.homeClub=home.value;settings.awayClub=away.value;renderMobileTeams()}country.onchange=refreshLeagues;league.onchange=refreshTeams;home.onchange=()=>{settings.homeClub=home.value;refreshTeams()};away.onchange=()=>{settings.awayClub=away.value;renderMobileTeams()};refreshLeagues()}
-function initLeagueChoices(){let countries=[...new Set(WORLD.competitions.map(c=>c.country))],country=$('#leagueCountry'),league=$('#leagueSelect');country.innerHTML=countries.map(n=>`<option>${n}</option>`).join('');country.value=settings.country||'Deutschland';function refresh(){let list=compsFor(country.value);league.innerHTML=list.map(c=>`<option value="${compId(c)}">${c.name}</option>`).join('');league.value=list.some(c=>compId(c)===settings.competition)?settings.competition:compId(list[0]);settings.country=country.value;settings.competition=league.value}country.onchange=refresh;league.onchange=()=>settings.competition=league.value;refresh()}function openMode(m){home.classList.add('hidden');sub.classList.remove('hidden');let title='',body='';if(m==='kickoff'){title='ANSTOSS';body=`<p>Konfiguriere dein Match und geh direkt auf den Platz.</p><div class="row"><label>Land<br><select id="matchCountry"></select></label><label>Liga<br><select id="matchLeague"></select></label><label>Heimmannschaft<br><select id="teamHome"></select></label><label>Gastmannschaft<br><select id="teamAway"></select></label><label>Format<br><select id="size"><option value="7">7 gegen 7</option><option value="11">11 gegen 11</option></select></label><label>Halbzeitlänge (3–45 Min.)<br><input id="minutes" type="number" min="3" max="45" step="1" value="6" style="background:#17251d;color:white;border:1px solid #ffffff24;padding:10px;border-radius:4px;width:110px"></label><label>Schwierigkeit<br><select id="difficulty"><option>Einsteiger</option><option>Normal</option><option>Profi</option></select></label><label>Pausenkamera<br><select id="camera"><option value="A">Klassische Fußballkamera</option><option value="B">TV-Kamera</option></select></label></div><div id="mobileTeams" aria-label="Mannschaftsauswahl"></div><div class="row"><button class="action go" onclick="startFromUI()">ANPFIFF →</button></div><small style="color:#829187">Echte Vereinsnamen · eigene generische Trikots · keine Logos oder ungeprüften Kaderdaten.</small>`}else if(m==='career'){title='KARRIERE';body=`<p>Deine Laufbahn wird lokal auf diesem Gerät gespeichert.</p><div class="row">${['Trainerkarriere','Spielerkarriere','Managerkarriere'].map((x,i)=>`<button class="action" onclick="career(${i})">${x}</button>`).join('')}</div><div id="careerExtra"></div>`}else if(m==='european'){title='UEFA CHAMPIONS LEAGUE';body='<p>Ligaphase, Play-offs, K.-o.-Runden und Finale. Der ausgewählte Vereinsmatch wird auf dem Platz gespielt.</p><div id="europeanExtra"></div>'}else if(m==='league'){title='LIGA-MODUS';body=`<p>Eine kompakte Saison mit Hin- und Rückrunde. Punkte und Tabelle werden lokal gespeichert.</p><div class="row"><button class="action go" onclick="newLeague()">SAISON STARTEN / FORTSETZEN</button><button class="action" onclick="showTable()">TABELLE ANSEHEN</button></div><div id="leagueExtra"></div>`}else if(m==='tournament'){title='INTERNATIONALE TURNIERE';body='<p>Wähle einen Vereins- oder Nationalmannschaftswettbewerb. Spielstände werden lokal gespeichert.</p><div id="tournamentExtra"></div>'}else if(m==='team'){title='TEAMVERWALTUNG';body=`<p>Wähle deine Formation und erstelle einen eigenen Spieler.</p><div class="row"><label>Formation<br><select id="formation" onchange="save.formation=this.value;persist();toast('Formation gespeichert')"><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>5-3-2</option></select></label><button class="action" onclick="playerEditor()">＋ SPIELER ERSTELLEN</button></div><div id="playerExtra"></div>`}else if(m==='transfers'){title='TRANSFERMARKT';body=`<p>Füge generierte Talente hinzu oder verwalte deinen Kader. Alle Werte sind fiktiv.</p><div class="row"><button class="action go" onclick="generatePlayer()">TALENT ENTDECKEN · 2.5 M</button></div><div id="transferExtra"></div>`}else{title='EINSTELLUNGEN';body=`<p>Deine Präferenzen werden automatisch lokal gespeichert.</p><div class="row"><label>Grafikqualität<br><select id="graphicsQuality" onchange="setGraphicsQuality(this.value)"><option value="Auto">Automatisch</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option><option value="Ultra">Ultra</option></select></label><label>Spielzeit und Licht<br><select id="graphicsLighting" onchange="setGraphicsLighting(this.value)"><option value="Auto">Automatisch</option><option value="Day">Tag</option><option value="Evening">Abend</option></select></label><label>Stadionatmosphäre<br><select onchange="settings.crowd=this.value;persist()"><option>Ein</option><option>Reduziert</option><option>Aus</option></select></label><label>Kommentatorentext<br><select onchange="settings.commentary=this.value;persist()"><option>Ein</option><option>Aus</option></select></label><label>Halbzeitlänge (3–45 Min.)<br><input id="settingsMinutes" type="number" min="3" max="45" step="1" onchange="settings.minutes=Math.max(3,Math.min(45,Math.round(Number(this.value)||6)));persist()"></label></div><p>Tastatur: WASD, J Pass, K Schuss, Shift Sprint, Q Wechsel, E Zweikampf, C Kamera.</p>`}sub.innerHTML=`<button class="back" onclick="back()">← ZURÜCK</button><h2>${title}</h2>${body}`;if(m==='kickoff'){initMatchChoices();$('#size').value=settings.size;$('#minutes').value=Math.max(3,Math.min(45,settings.minutes||6));$('#difficulty').value=settings.difficulty;$('#camera').value='F'}if(m==='settings'){ $('#settingsMinutes').value=Math.max(3,Math.min(45,settings.minutes||6));initGraphicsSettings() }if(m==='team'&&save.formation)$('#formation').value=save.formation;if(m==='league'){let e=$('#leagueExtra');e.innerHTML='<div class="row"><label>Land<br><select id="leagueCountry"></select></label><label>Liga<br><select id="leagueSelect"></select></label><button class="action go" onclick="startSeasonFromUI()">SAISON STARTEN / FORTSETZEN</button></div><div id="leagueTable"></div>';initLeagueChoices();if(save.league)showTable()};if(m==='european')renderEuropeanMode();if(m==='tournament')renderTournamentHub();if(m==='transfers')renderTransfers();if(m==='career'&&save.career)career(save.career.kind==='Spieler'?1:0)}
+function initLeagueChoices(){let countries=[...new Set(WORLD.competitions.map(c=>c.country))],country=$('#leagueCountry'),league=$('#leagueSelect');country.innerHTML=countries.map(n=>`<option>${n}</option>`).join('');country.value=settings.country||'Deutschland';function refresh(){let list=compsFor(country.value);league.innerHTML=list.map(c=>`<option value="${compId(c)}">${c.name}</option>`).join('');league.value=list.some(c=>compId(c)===settings.competition)?settings.competition:compId(list[0]);settings.country=country.value;settings.competition=league.value}country.onchange=refresh;league.onchange=()=>settings.competition=league.value;refresh()}function openMode(m){home.classList.add('hidden');sub.classList.remove('hidden');let title='',body='';if(m==='kickoff'){title='ANSTOSS';body=`<p>Konfiguriere dein Match und geh direkt auf den Platz.</p><div class="row"><label>Land<br><select id="matchCountry"></select></label><label>Liga<br><select id="matchLeague"></select></label><label>Heimmannschaft<br><select id="teamHome"></select></label><label>Gastmannschaft<br><select id="teamAway"></select></label><label>Format<br><select id="size"><option value="7">7 gegen 7</option><option value="11">11 gegen 11</option></select></label><label>Halbzeitlänge (3–45 Min.)<br><input id="minutes" type="number" min="3" max="45" step="1" value="6" style="background:#17251d;color:white;border:1px solid #ffffff24;padding:10px;border-radius:4px;width:110px"></label><label>Schwierigkeit<br><select id="difficulty"><option>Einsteiger</option><option>Normal</option><option>Profi</option></select></label><label>Pausenkamera<br><select id="camera"><option value="A">Klassische Fußballkamera</option><option value="B">TV-Kamera</option></select></label></div><div id="mobileTeams" aria-label="Mannschaftsauswahl"></div><div class="row"><button class="action go" onclick="startFromUI()">ANPFIFF →</button></div><small style="color:#829187">Echte Vereinsnamen · eigene generische Trikots · keine Logos oder ungeprüften Kaderdaten.</small>`}else if(m==='career'){title='KARRIERE';body=`<p>Deine Laufbahn wird lokal auf diesem Gerät gespeichert.</p><div class="row">${['Trainerkarriere','Spielerkarriere','Managerkarriere'].map((x,i)=>`<button class="action" onclick="career(${i})">${x}</button>`).join('')}</div><div id="careerExtra"></div>`}else if(m==='european'){title='UEFA CHAMPIONS LEAGUE';body='<p>Ligaphase, Play-offs, K.-o.-Runden und Finale. Der ausgewählte Vereinsmatch wird auf dem Platz gespielt.</p><div id="europeanExtra"></div>'}else if(m==='league'){title='LIGA-MODUS';body=`<p>Eine kompakte Saison mit Hin- und Rückrunde. Punkte und Tabelle werden lokal gespeichert.</p><div class="row"><button class="action go" onclick="newLeague()">SAISON STARTEN / FORTSETZEN</button><button class="action" onclick="showTable()">TABELLE ANSEHEN</button></div><div id="leagueExtra"></div>`}else if(m==='tournament'){title='INTERNATIONALE TURNIERE';body='<p>Wähle einen Vereins- oder Nationalmannschaftswettbewerb. Spielstände werden lokal gespeichert.</p><div id="tournamentExtra"></div>'}else if(m==='team'){title='TEAMVERWALTUNG';body=`<p>Wähle deine Formation und erstelle einen eigenen Spieler.</p><div class="row"><label>Formation<br><select id="formation" onchange="save.formation=this.value;persist();toast('Formation gespeichert')"><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>5-3-2</option></select></label><button class="action" onclick="playerEditor()">＋ SPIELER ERSTELLEN</button></div><div id="playerExtra"></div>`}else if(m==='transfers'){title='TRANSFERMARKT';body=`<p>Füge generierte Talente hinzu oder verwalte deinen Kader. Alle Werte sind fiktiv.</p><div class="row"><button class="action go" onclick="generatePlayer()">TALENT ENTDECKEN · 2.5 M</button></div><div id="transferExtra"></div>`}else{title='EINSTELLUNGEN';body=`<p>Deine Präferenzen werden automatisch lokal gespeichert.</p><div class="row"><label>Grafikqualität<br><select id="graphicsQuality" onchange="setGraphicsQuality(this.value)"><option value="Auto">Automatisch</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option><option value="Ultra">Ultra</option></select></label><label>Spielzeit und Licht<br><select id="graphicsLighting" onchange="setGraphicsLighting(this.value)"><option value="Auto">Automatisch</option><option value="Day">Tag</option><option value="Evening">Abend</option></select></label><label>Stadionatmosphäre<br><select id="crowdSetting" onchange="settings.crowd=this.value;persist()"><option>Ein</option><option>Reduziert</option><option>Aus</option></select></label><label>Kommentatorentext<br><select onchange="settings.commentary=this.value;persist()"><option>Ein</option><option>Aus</option></select></label><label>Halbzeitlänge (3–45 Min.)<br><input id="settingsMinutes" type="number" min="3" max="45" step="1" onchange="settings.minutes=Math.max(3,Math.min(45,Math.round(Number(this.value)||6)));persist()"></label></div><p>Tastatur: WASD, J Pass, K Schuss, Shift Sprint, Q Wechsel, E Zweikampf, C Kamera.</p>`}sub.innerHTML=`<button class="back" onclick="back()">← ZURÜCK</button><h2>${title}</h2>${body}`;if(m==='kickoff'){initMatchChoices();$('#size').value=settings.size;$('#minutes').value=Math.max(3,Math.min(45,settings.minutes||6));$('#difficulty').value=settings.difficulty;$('#camera').value='F'}if(m==='settings'){ $('#settingsMinutes').value=Math.max(3,Math.min(45,settings.minutes||6));initGraphicsSettings() }if(m==='team'&&save.formation)$('#formation').value=save.formation;if(m==='league'){let e=$('#leagueExtra');e.innerHTML='<div class="row"><label>Land<br><select id="leagueCountry"></select></label><label>Liga<br><select id="leagueSelect"></select></label><button class="action go" onclick="startSeasonFromUI()">SAISON STARTEN / FORTSETZEN</button></div><div id="leagueTable"></div>';initLeagueChoices();if(save.league)showTable()};if(m==='european')renderEuropeanMode();if(m==='tournament')renderTournamentHub();if(m==='transfers')renderTransfers();if(m==='career'&&save.career)career(save.career.kind==='Spieler'?1:0)}
 function applyWorldLeagueUI(){if(!$('#leagueCountry'))return;initLeagueChoices();if(save.league&&save.league.competition===settings.competition)showTable()}
 function startSeasonFromUI(){settings.country=$('#leagueCountry').value;settings.competition=$('#leagueSelect').value;persist();newLeague()}
 function clubsForComp(c){return (save.members&&save.members[compId(c)])||c.clubs}
@@ -281,6 +281,10 @@ if(typeof window!=='undefined'&&window.addEventListener){
 
 
 
+
+
+
+
 /* BEGIN THE ELEVEN SYSTEMS */
 /* THE ELEVEN · glTF-derived scene renderer */
 let elevenAssets=null,elevenAssetLoading=false;
@@ -352,7 +356,7 @@ drawHumanLite=function(q,g){if(q===g.active&&elevenDrawPlayer(q,g))return;eleven
 drawVenue=function(g,p){
  if(!elevenAssets){elevenOriginalVenue(g,p);return}
  let night=venueIsEvening(g);gl.clearColor(...(night?[.025,.045,.095,1]:[.30,.48,.60,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- drawElevenAsset('stadium',elevenMatrix(0,0,0,11/120,.09,6.4/80),[1,1,1],0,0,night);
+ drawElevenAsset('stadium',elevenMatrix(0,0,0,11/110,.09,6.4/72),[1,1,1],0,0,night);
  let green=night?[.13,.37,.22]:[.15,.42,.23];object(meshCube,0,-.10,0,11.05,.20,6.45,green,0,true);
  for(let i=0;i<12;i++)object(meshCube,-5.5+(i+.5)*11/12,.003,0,11/12,.012,6.4,green,0,true);
  let white=[.86,.93,.87];function line(x,z,a,b){object(meshCube,x,.025,z,a,.012,b,white)}
@@ -366,6 +370,7 @@ drawVenue=function(g,p){
  for(let j=0;j<64;j++){let a=j*Math.PI/32;line(Math.cos(a)*.78,Math.sin(a)*.78,.075,.026)}
  if(typeof drawElevenFans==='function')drawElevenFans(g,p);
 };
+
 
 
 /* THE ELEVEN · match officiating and club development */
@@ -1230,7 +1235,7 @@ drawFallback3D=function(){
  let g=game;if(!g||g.cam!=='F')return elevenTopDownFallback();
  let p=g.active;if(!p)return elevenTopDownFallback();
  let c=ctx,yaw=g.fpYaw??0,pitch=g.fpPitch??-.58,dx=Math.cos(yaw),dz=Math.sin(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
- let ex=(p.x-550)/100-dx*.06,ez=(p.y-310)/100-dz*.06,ey=1.02,f=450;
+ let ex=(p.x-550)/100-dx*.06,ez=(p.y-310)/100-dz*.06,ey=.42,f=450;
  function view(x,y,z){let a=x-ex,b=z-ez,forward=a*dx+b*dz,right=-a*dz+b*dx,up=y-ey;return [right,up*cp-forward*sp,forward*cp+up*sp]}
  function screen(v){return [550+v[0]*f/v[2],310-v[1]*f/v[2]]}
  function line(a,b,col,w=2){
@@ -1257,16 +1262,21 @@ drawFallback3D=function(){
  for(let z of [-.65,.65]){line([sign*5.48,0,z],[sign*5.48,.47,z],white,4);line([sign*5.48,.47,z],[sign*5.96,.47,z],white)}
  line([sign*5.48,.47,-.65],[sign*5.48,.47,.65],white,4);
  }
- let sprites=g.players.filter(q=>q!==p&&!q.dismissed).map(q=>({q,v:view((q.x-550)/100,.55,(q.y-310)/100)})).filter(o=>o.v[2]>.18).sort((a,b)=>b.v[2]-a.v[2]);
+ for(let side of [-1,1])for(let row=0;row<5;row++){
+ let x=side*(6.1+row*.36),y=.15+row*.20;
+ line([x,y,-4.1],[x,y,4.1],row%2?'#40545b':'#59707a',5);
+ for(let j=0;j<28;j++){let v=view(x,y+.10,-4+j*.30);if(v[2]<.2)continue;let [sx,sy]=screen(v),r=clampEleven(6/v[2],1,5);c.fillStyle=j%3?'#a1a99c':'#b4ce55';c.beginPath();c.arc(sx,sy,r,0,Math.PI*2);c.fill()}
+ }
+ let sprites=g.players.filter(q=>q!==p&&!q.dismissed).map(q=>({q,v:view((q.x-550)/100,.23,(q.y-310)/100)})).filter(o=>o.v[2]>.18).sort((a,b)=>b.v[2]-a.v[2]);
  for(let {q,v} of sprites){
- let [x,y]=screen(v),h=clampEleven(f/v[2],10,1200),club=q.team===0?g.homeClub:g.awayClub;
+ let [x,y]=screen(v),h=clampEleven(f*.45/v[2],5,1200),club=q.team===0?g.homeClub:g.awayClub;
  c.fillStyle=club.home||'#91bf50';c.fillRect(x-h*.16,y-h*.28,h*.32,h*.40);
  c.fillStyle='#263338';c.fillRect(x-h*.13,y+h*.10,h*.10,h*.38);c.fillRect(x+h*.03,y+h*.10,h*.10,h*.38);
  c.fillStyle='#bd8968';c.beginPath();c.arc(x,y-h*.39,h*.10,0,Math.PI*2);c.fill();
  }
  let ball=g.ball,bx=(ball.x-550)/100,bz=(ball.y-310)/100;
- if(ball.owner===p){bx=ex+dx*.88;bz=ez+dz*.88}
- let v=view(bx,.13+(ball.h||0)/100,bz);if(v[2]>.12){let [x,y]=screen(v);c.fillStyle='#fff';c.beginPath();c.arc(x,y,clampEleven(.135*f/v[2],2,90),0,Math.PI*2);c.fill();c.strokeStyle='#24342b';c.stroke()}
+ if(ball.owner===p){bx=ex+dx*.36;bz=ez+dz*.36}
+ let v=view(bx,.043+(ball.h||0)/250,bz);if(v[2]>.12){let [x,y]=screen(v);c.fillStyle='#fff';c.beginPath();c.arc(x,y,clampEleven(.043*f/v[2],2,45),0,Math.PI*2);c.fill();c.strokeStyle='#24342b';c.stroke()}
  if(g.message){c.fillStyle='#06120dcc';c.fillRect(340,38,420,40);c.fillStyle='#d5fa56';c.font='800 18px Arial';c.textAlign='center';c.fillText(g.message,550,65)}
 };
 let elevenFPSDraw=draw;
@@ -1337,8 +1347,114 @@ action=function(k){
  return elevenLiveAction(k);
 };
 
+
+/* Stadium-scale players and animated supporter sections */
+function elevenBodyScale(q){return Math.min(.40,.465/(1.13*((q?.height||180)/180)))}
+function elevenAtPlayerScale(q,fn){
+ let old=cameraVP,s=elevenBodyScale(q),x=(q.x-550)/100,z=(q.y-310)/100,pivot=.015;
+ let m=new Float32Array([s,0,0,0, 0,s,0,0, 0,0,s,0, x*(1-s),pivot*(1-s),z*(1-s),1]);
+ cameraVP=mMul(old,m);try{return fn()}finally{cameraVP=old}
+}
+let elevenSizedModel=drawPlayerModel;
+drawPlayerModel=function(q,g,detail){return elevenAtPlayerScale(q,()=>elevenSizedModel(q,g,detail))};
+let elevenSizedAsset=elevenDrawPlayer;
+elevenDrawPlayer=function(q,g){
+ if(!elevenAssets)return false;
+ return elevenAtPlayerScale(q,()=>elevenSizedAsset(q,g));
+};
+let elevenEyeCamera=venueCamera;
+venueCamera=function(g,bx,bz){
+ if(g.cam!=='F'||g.refDecision?.review)return elevenEyeCamera(g,bx,bz);
+ let p=g.active;if(!p)return elevenEyeCamera(g,bx,bz);
+ let now=performance.now(),dt=Math.min(.1,Math.max(.001,(now-(g.fpStamp||now))/1000));g.fpStamp=now;
+ let yaw=g.fpYaw??0,pitch=g.fpPitch??-.58,dx=Math.cos(yaw),dz=Math.sin(yaw),x=(p.x-550)/100,z=(p.y-310)/100;
+ let want={eye:[x-dx*.025,.42,z-dz*.025],target:[x+dx*1.05,.42+Math.tan(pitch)*1.05,z+dz*1.05]};
+ if(!g.fpPose||g.fpPlayer!==p){g.fpPose=want;g.fpPlayer=p}
+ let k=1-Math.exp(-dt*20);
+ for(let key of ['eye','target'])for(let i=0;i<3;i++)g.fpPose[key][i]+=(want[key][i]-g.fpPose[key][i])*k;
+ return g.fpPose;
+};
+drawMatchBall=function(x,y,z,r){
+ let g=game;if(g?.cam==='F'&&g.ball.owner===g.active&&!g.refDecision?.review){
+ let a=g.fpYaw??0,p=g.active;x=(p.x-550)/100+Math.cos(a)*.36;z=(p.y-310)/100+Math.sin(a)*.36;y=.13;
+ }
+ sceneBall=1;object(meshBall,x,Math.max(.043,y*.40),z,.043,.043,.043,[.96,.97,.94],r);sceneBall=0;
+};
+const elevenFanCache=new Map();
+function makeElevenFans(g,profile){
+ let groups=new Map(),cube=cubeData(),head=sphereData(3,5);
+ function shape(data,x,y,z,sx,sy,sz,col){
+ let key=col.map(v=>v.toFixed(2)).join(',');if(!groups.has(key))groups.set(key,{data:[],col});
+ let out=groups.get(key).data;
+ for(let i=0;i<data.length;i+=6){let nx=data[i+3]/sx,ny=data[i+4]/sy,nz=data[i+5]/sz,n=Math.hypot(nx,ny,nz)||1;
+ out.push(x+data[i]*sx,y+data[i+1]*sy,z+data[i+2]*sz,nx/n,ny/n,nz/n)}
+ }
+ let home=hexRgb(g.homeClub.home),away=hexRgb(g.awayClub.home),skins=[[.72,.49,.35],[.49,.31,.23],[.88,.67,.49]];
+ let stride=profile.level===0?3.5:profile.level===1?2.6:1.75,rows=profile.level===0?6:profile.level===1?9:12;if(settings.crowd==='Reduziert'){stride*=1.6;rows=Math.max(3,Math.floor(rows*.65))}
+ function fan(x,y,z,side,index,section){
+ let base=side===0?home:away,skin=skins[index%skins.length],shade=.78+(index%4)*.06,col=base.map(v=>v*shade);
+ shape(cube,x,y+.07,z,.082,.14,.065,col);
+ shape(head,x,y+.155,z,.033,.039,.033,skin);
+ if(profile.level>=2&&index%7===0){shape(cube,x-.055,y+.12,z,.027,.12,.038,col);shape(cube,x+.055,y+.12,z,.027,.12,.038,col)}
+ }
+ for(let side of [-1,1]){
+ for(let row=0;row<rows;row++){
+ let upper=row>=Math.ceil(rows*.72),r=upper?(row-Math.ceil(rows*.72))/Math.max(1,rows-Math.ceil(rows*.72)-1):row/Math.max(1,Math.ceil(rows*.72)-1);
+ let rawZ=upper?65.6+r*14.5:44.6+r*17.6,rawY=upper?16.6+(rawZ-65)*.53:1.4+(rawZ-44)*.53;
+ let z=side*rawZ*(6.4/72),y=rawY*.09+.005;
+ for(let rawX=-53;rawX<=53;rawX+=stride){
+ let index=Math.round((rawX+60)*3)+row*17+(side+1)*9;
+ if(index%19===0||Math.abs((rawX+55)%18-9)<1.1)continue;
+ let section=Math.floor((rawX+55)/22),team=section===0||section===4?1:0;
+ if(side<0)team=section===1?1:0;
+ fan(rawX*.1,y,z,team,index,section);
+ }
+ }
+ }
+ for(let end of [-1,1])for(let row=0;row<Math.ceil(rows*.65);row++){
+ let rawX=60.5+row*2.15,y=(1.4+(rawX-55)*.53)*.09+.005;
+ for(let rawZ=-42;rawZ<=42;rawZ+=stride){
+ let i=Math.round((rawZ+44)*4)+row*13;if(i%17===0)continue;
+ fan(end*rawX*.1,y,rawZ*(6.4/72),end<0?0:1,i,0);
+ }
+ }
+ return [...groups.values()].map(g=>({mesh:makeMesh(g.data),color:g.col}));
+}
+function drawElevenFans(g,p){
+ if(settings.crowd==='Aus')return;
+ let key=[p.level,settings.crowd||'Ein',g.homeClub.home,g.awayClub.home].join('|');
+ if(!elevenFanCache.has(key)){
+ if(elevenFanCache.size>12)elevenFanCache.clear();
+ elevenFanCache.set(key,makeElevenFans(g,p));
+ }
+ let score=g.score[0]+g.score[1];
+ if(g.elFanScore==null)g.elFanScore=score;else if(g.elFanScore!==score){g.elFanScore=score;g.elFanBurst=g.time}
+ let burst=Math.max(0,1-(g.time-(g.elFanBurst||0))/3);
+ sceneCrowd=1;
+ for(let part of elevenFanCache.get(key))object(part.mesh,0,burst*.015*Math.abs(Math.sin(g.time*11)),0,1,1,1,part.color);
+ sceneCrowd=0;
+ let home=hexRgb(g.homeClub.home),away=hexRgb(g.awayClub.home);
+ for(let side of [-1,1])for(let i=0;i<5;i++){
+ let x=-4+i*2,col=(side<0&&i===1)||i===4?away:home;
+ object(meshCube,x,.24,side*4.02,1.35,.20,.025,col);
+ }
+ for(let i=0;i<(p.level===0?6:12);i++){
+ let side=i%2?1:-1,x=-4.5+(i>>1)*(p.level===0?3.8:1.7),z=side*4.45,y=.41,team=i%4===0?away:home;
+ let wave=Math.sin(g.time*(3+burst*3)+i*1.7),tip=[x+wave*.09,y+.48,z];
+ drawSegment(meshCylinder,[x,y,z],tip,.013,.013,[.55,.59,.56]);
+ object(meshCube,tip[0]+.13,tip[1]-.08,z,.27,.15,.018,team,wave*.32);
+ }
+}
+
+
+let elevenCrowdSettings=initGraphicsSettings;
+initGraphicsSettings=function(){
+ elevenCrowdSettings();let el=$('#crowdSetting');if(el)el.value=settings.crowd||'Ein';
+};
+
 /* END THE ELEVEN SYSTEMS */
 </script></body></html>
+
 
 
 
